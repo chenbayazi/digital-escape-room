@@ -20,7 +20,9 @@ import {
   PieChart,
   ChevronRight,
   RotateCcw,
-  Download
+  Download,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 
 // נתוני משחקים - פלטת צבעים חדשה: "Cool Tech" (Sky, Rose, Indigo)
@@ -106,6 +108,37 @@ export default function LeaderboardPage() {
   const [currentTime, setCurrentTime] = useState(Date.now());
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const handleFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        const el = document.documentElement as HTMLElement & {
+          webkitRequestFullscreen?: () => Promise<void>;
+        };
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      } else {
+        const doc = document as Document & {
+          webkitExitFullscreen?: () => Promise<void>;
+        };
+        if (doc.exitFullscreen) await doc.exitFullscreen();
+        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+      }
+    } catch (err) {
+      console.error('Fullscreen toggle failed:', err);
+    }
+  };
 
   const handleReset = async () => {
     if (!showResetConfirm) {
@@ -338,8 +371,23 @@ export default function LeaderboardPage() {
           <p className="text-slate-500 text-xs md:text-sm font-medium mt-1">הנדסת תעשייה וניהול | חדר בריחה</p>
         </div>
 
-        {/* Left side - Export + Reset buttons (admin only) */}
+        {/* Left side - Fullscreen + Export + Reset buttons */}
         <div className="flex items-center gap-2">
+          <button
+            onClick={toggleFullscreen}
+            className="flex items-center gap-1 md:gap-2 transition-colors px-2 md:px-3 py-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+            title={isFullscreen ? 'יציאה ממסך מלא' : 'מסך מלא'}
+            aria-label={isFullscreen ? 'יציאה ממסך מלא' : 'מסך מלא'}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-4 h-4 md:w-5 md:h-5" />
+            ) : (
+              <Maximize2 className="w-4 h-4 md:w-5 md:h-5" />
+            )}
+            <span className="font-medium text-sm hidden sm:inline">
+              {isFullscreen ? 'יציאה' : 'מסך מלא'}
+            </span>
+          </button>
           {isAdmin && (
             <>
               <button
